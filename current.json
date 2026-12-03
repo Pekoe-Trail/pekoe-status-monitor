@@ -1,50 +1,50 @@
 {
-  "updatedAt": "2026-12-03T21:40:51.206Z",
+  "updatedAt": "2026-12-03T21:50:45.385Z",
   "systems": {
     "website": {
       "status": "up",
-      "checkedAt": "2026-12-03T21:40:49.207Z",
-      "ms": 432,
+      "checkedAt": "2026-12-03T21:50:44.159Z",
+      "ms": 917,
       "code": 200,
       "failStreak": 0,
       "alerted": false
     },
     "members-portal": {
       "status": "up",
-      "checkedAt": "2026-12-03T21:40:50.226Z",
-      "ms": 1424,
+      "checkedAt": "2026-12-03T21:50:44.495Z",
+      "ms": 1232,
       "code": 200,
       "failStreak": 0,
       "alerted": false
     },
     "shop": {
       "status": "up",
-      "checkedAt": "2026-12-03T21:40:51.201Z",
-      "ms": 2399,
+      "checkedAt": "2026-12-03T21:50:45.382Z",
+      "ms": 2118,
       "code": 200,
       "failStreak": 0,
       "alerted": false
     },
     "api": {
       "status": "up",
-      "checkedAt": "2026-12-03T21:40:49.827Z",
-      "ms": 1023,
+      "checkedAt": "2026-12-03T21:50:43.993Z",
+      "ms": 728,
       "code": 200,
       "failStreak": 0,
       "alerted": false
     },
     "api-login": {
       "status": "up",
-      "checkedAt": "2026-12-03T21:40:50.415Z",
-      "ms": 1085,
+      "checkedAt": "2026-12-03T21:50:44.613Z",
+      "ms": 873,
       "code": 201,
       "failStreak": 0,
       "alerted": false
     },
     "cdn": {
       "status": "up",
-      "checkedAt": "2026-12-03T21:40:49.229Z",
-      "ms": 424,
+      "checkedAt": "2026-12-03T21:50:43.580Z",
+      "ms": 313,
       "code": 200,
       "failStreak": 0,
       "alerted": false
