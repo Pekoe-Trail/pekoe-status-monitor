@@ -1,0 +1,39 @@
+---
+import { YEAR_DAYS } from '../../lib/year.ts';
+import LoadingNote from './LoadingNote.astro';
+---
+
+<LoadingNote />
+<div aria-hidden="true">
+  <div class="year-links"><span class="bone bone-pill" /><span class="bone bone-pill" /></div>
+  <div class="card year">
+    <div class="year-scroll">
+      <div class="year-map">
+        <div class="year-months"><span>&nbsp;</span></div>
+        <div class="year-days">
+          <span /><span>Mon</span><span /><span>Wed</span><span /><span>Fri</span><span />
+        </div>
+        <div class="year-grid bone-grid">{Array.from({ length: YEAR_DAYS + 6 }, () => <span class="bone-day" />)}</div>
+      </div>
+    </div>
+    <div class="year-foot"><span class="bone bone-short" /></div>
+  </div>
+  <h3 class="zone-sub">Timeline</h3>
+  <div class="story">
+    <div class="story-head">
+      <div class="story-tags"><span class="bone bone-pill" /></div>
+      <p class="story-title"><span class="bone bone-short" /></p>
+    </div>
+    <div class="story-rail">
+      {
+        Array.from({ length: 3 }, () => (
+          <div class="story-alert">
+            <span class="bone bone-short" />
+            <span class="bone bone-line" />
+            <span class="bone bone-full" />
+          </div>
+        ))
+      }
+    </div>
+  </div>
+</div>

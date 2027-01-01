@@ -1,5 +1,6 @@
 ---
 import Base from '../../layouts/Base.astro';
+import StageLoading from '../../components/loading/StageLoading.astro';
 import { stageInfo, stageMap } from '../../lib/stage-info.ts';
 import { loadConfig } from '../../../scripts/lib/config.ts';
 
@@ -33,10 +34,10 @@ const info = stageInfo(number);
   <h1 class="visually-hidden">{name}</h1>
 
   <div class="board">
-    <div class="board-card board-trail board-stage sev-unknown" data-stage-board={number}>
+    <div class="board-card board-trail board-stage sev-unknown is-loading" data-stage-board={number}>
       <div class="board-main" aria-live="polite">
-        <span class="board-label"><span data-stage-icon></span>{name}</span>
-        <span class="board-headline" data-stage-headline>Status not loaded</span>
+        <span class="board-label"><span data-stage-icon><span class="status-icon" aria-hidden="true" /></span>{name}</span>
+        <span class="board-headline" data-stage-headline>Loading status</span>
         {
           info && (
             <span class="board-route">
@@ -53,7 +54,7 @@ const info = stageInfo(number);
   <section class="zone">
     <h2 class="zone-sub" data-history-title>Past year</h2>
     <div data-stage-history>
-      <p class="loading">Loading trail conditions…</p>
+      <StageLoading />
     </div>
   </section>
 </Base>

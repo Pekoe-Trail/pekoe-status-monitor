@@ -1,0 +1,51 @@
+---
+import LoadingNote from './LoadingNote.astro';
+---
+
+<LoadingNote />
+<div class="alert-loading" aria-hidden="true">
+  <div class="board-card board-trail alert-head sev-unknown">
+    <span class="board-label"><span class="status-icon" /><span class="bone bone-short" /></span>
+    <p class="board-headline"><span class="bone bone-line" /></p>
+    <p class="alert-head-meta"><span class="bone bone-short" /></p>
+  </div>
+  <div class="stage-nav">
+    <p class="stage-nav-for"><span class="bone bone-short" /></p>
+    <div class="stage-nav-pair">
+      {
+        Array.from({ length: 2 }, () => (
+          <div class="stage-nav-link">
+            <span class="bone bone-short" />
+            <span class="bone bone-line" />
+            <span class="bone bone-short" />
+          </div>
+        ))
+      }
+    </div>
+  </div>
+  <div class="alert-layout">
+    <div class="alert-main">
+      {
+        Array.from({ length: 2 }, () => (
+          <div class="card alert-section">
+            <h2><span class="bone bone-short" /></h2>
+            <p><span class="bone bone-full" /><span class="bone bone-full" /><span class="bone bone-line" /></p>
+          </div>
+        ))
+      }
+    </div>
+    <div class="card alert-details">
+      <h2>Details</h2>
+      <dl>
+        {
+          Array.from({ length: 3 }, () => (
+            <div>
+              <dt><span class="bone bone-pill" /></dt>
+              <dd><span class="bone bone-short" /></dd>
+            </div>
+          ))
+        }
+      </dl>
+    </div>
+  </div>
+</div>

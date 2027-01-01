@@ -1,6 +1,8 @@
 ---
 import Base from '../layouts/Base.astro';
 import StageGrid from '../components/StageGrid.astro';
+import LanesLoading from '../components/loading/LanesLoading.astro';
+import TalliesLoading from '../components/loading/TalliesLoading.astro';
 import { loadConfig } from '../../scripts/lib/config.ts';
 
 const { stages } = loadConfig().alerts;
@@ -12,8 +14,8 @@ const LEGEND = { ok: 'Open', advisory: 'Advisory', precaution: 'Precaution', clo
   description="Live conditions on the Pekoe Trail: which stages are open, and the alerts in force now."
 >
   <h1 class="visually-hidden">Pekoe Trail conditions</h1>
-  <div class="board" data-trail-board data-stages={stages} aria-live="polite">
-    <p class="loading">Loading trail conditions…</p>
+  <div class="board" data-trail-board data-stages={stages} aria-live="polite" aria-busy="true">
+    <TalliesLoading />
   </div>
 
   <section class="zone" aria-labelledby="stages-title">
@@ -37,7 +39,7 @@ const LEGEND = { ok: 'Open', advisory: 'Advisory', precaution: 'Precaution', clo
       </div>
     </div>
     <div data-trail-timeline>
-      <p class="loading">Loading trail conditions…</p>
+      <LanesLoading count={stages} />
     </div>
   </section>
 

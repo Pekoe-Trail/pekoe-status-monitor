@@ -38,13 +38,31 @@ const anchor = (number: string) => number.toLowerCase();
  */
 function showNow(current: Alert | undefined): void {
   const severity = current?.severity.value ?? 'OK';
-  board.classList.remove('sev-unknown');
+  board.classList.remove('sev-unknown', 'is-loading');
   board.classList.add(severityClass(severity));
   board.querySelector('[data-stage-icon]')!.innerHTML = icon(severity).markup;
   board.querySelector('[data-stage-headline]')!.textContent = HEADLINE[severity];
   board.querySelector('[data-stage-detail]')!.innerHTML = (
     current ? html`<a href="${alertHref(current, stage)}">${alertTitle(current)}</a>` : html`No alerts yet`
   ).markup;
+}
+
+/**
+ * Reads the stage's PSAs, showing on its board that they are loading or could not be read.
+ *
+ * @returns The stage's PSAs, newest first.
+ */
+async function readStage(): Promise<Alert[]> {
+  const headline = board.querySelector('[data-stage-headline]')!;
+  board.classList.add('is-loading');
+  headline.textContent = 'Loading status';
+  try {
+    return await readHistory({ stage: String(stage) });
+  } catch (error) {
+    board.classList.remove('is-loading');
+    headline.textContent = 'Status not loaded';
+    throw error;
+  }
 }
 
 /**
@@ -152,7 +170,7 @@ function yearLinks(alerts: Alert[]) {
 if (year) document.querySelector('[data-history-title]')!.textContent = year;
 
 void fill(history, async () => {
-  const alerts = await readHistory({ stage: String(stage) });
+  const alerts = await readStage();
   const from = year ? `${year}-01-01` : addDays(today, 1 - YEAR_DAYS);
   const to = year && `${year}-12-31` < today ? `${year}-12-31` : today;
   const inWindow = (alert: Alert) => {

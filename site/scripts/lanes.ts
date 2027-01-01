@@ -6,12 +6,12 @@ import { MONTHS } from '../lib/year.ts';
 import { html } from './html.ts';
 import { alertHref, alertTitle, severityClass } from './parts.ts';
 
-const W = 1160;
-const GUTTER = 72;
+export const W = 1160;
+export const GUTTER = 72;
 const PLOT_WIDTH = W - GUTTER - 10;
-const ROW = 26;
-const BAR = 8;
-const AXIS = 38;
+export const ROW = 26;
+export const BAR = 8;
+export const AXIS = 38;
 const DAY = 86_400_000;
 const NUDGE = 9;
 
