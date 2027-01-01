@@ -24,17 +24,13 @@ settings:
   # totals.
   keepCheckDays: 30
 
-# Trail alerts (PSAs) published in the admin panel, shown on the Trail page.
-# Read every run from the API's public history; the last good copy is kept if it fails.
-#   historyUrl  public history of every PSA with its incident and the channels it went
-#               out on, paged 50 at a time, newest first
-#   maxPages    pages to read in one run, so at most maxPages × 50 alerts. Only the first
-#               run reads more than a page: later runs ask for the alerts published since
-#               the newest one already saved
-#   stages      number of trail stages, for the stage strip on the Trail page
+# Trail alerts (PSAs) published in the admin panel, shown on the trail pages. The visitor's
+# browser reads them straight from the API; the checks and the build never do.
+#   apiUrl  the API's public alerts address. The API must allow this site's origin (its
+#           STATUS_SITE_URL), and the pages' Content-Security-Policy allows this address
+#   stages  number of trail stages
 alerts:
-  historyUrl: https://api.pekoetrailapp.com/v1/alerts/public/history
-  maxPages: 40
+  apiUrl: https://api.pekoetrailapp.com/v1/alerts/public
   stages: 22
 
 systems:

@@ -1,5 +1,4 @@
 import { setTimeout as sleep } from 'node:timers/promises';
-import { fetchAlerts, lastPublishedAt, mergeAlerts, type Alert } from './lib/alerts.ts';
 import { loadConfig, type SystemConfig } from './lib/config.ts';
 import { runCheck } from './lib/checks.ts';
 import { inMaintenance, readMaintenance } from './lib/incidents.ts';
@@ -75,40 +74,3 @@ for (const id of Object.keys(current.systems)) {
 }
 current.updatedAt = new Date().toISOString();
 store.writeCurrent(current);
-
-/**
- * Describes why a read from the alerts API failed, without echoing anything it returned.
- *
- * @param error The error thrown.
- * @returns `HTTP <status>`, or "failed".
- */
-const failure = (error: unknown) =>
-  error instanceof Error && /^HTTP \d{3}$/.test(error.message) ? error.message : 'failed';
-
-if (config.alerts && (!only || only.includes('alerts'))) {
-  const saved = store.readAlerts();
-  let alerts = saved?.alerts;
-  let updatedAt = saved?.updatedAt;
-  let changed = false;
-  const { historyUrl, maxPages } = config.alerts;
-  const since = lastPublishedAt(saved?.alerts ?? []);
-  try {
-    let read: Alert[];
-    try {
-      read = await fetchAlerts(historyUrl, { timeoutMs, maxPages, updatedSince: since });
-    } catch (error) {
-      // An API that doesn't know the watermark yet still answers a plain read.
-      if (!since || !/^HTTP 4\d\d$/.test(error instanceof Error ? error.message : '')) throw error;
-      console.log(`${'alerts'.padEnd(22)} ${failure(error)} for the changes since ${since}; reading it all`);
-      read = await fetchAlerts(historyUrl, { timeoutMs, maxPages });
-    }
-    alerts = mergeAlerts(saved?.alerts ?? [], read);
-    updatedAt = new Date().toISOString();
-    changed = true;
-    const what = since ? `changed since ${since}` : 'read in full';
-    console.log(`${'alerts'.padEnd(22)} ${read.length} ${what}, ${alerts.length} in the archive`);
-  } catch (error) {
-    console.log(`${'alerts'.padEnd(22)} not updated: ${failure(error)}`);
-  }
-  if (changed && alerts && updatedAt) store.writeAlerts({ updatedAt, alerts });
-}

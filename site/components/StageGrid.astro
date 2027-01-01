@@ -1,8 +1,14 @@
 ---
-import { severityClass, stageHref, stages } from '../lib/alerts.ts';
 import { stageInfo, stageMap } from '../lib/stage-info.ts';
 
-const LABEL = { OK: 'Open', ADVISORY: 'Advisory', PRECAUTION: 'Precaution', CLOSED: 'Closed' } as const;
+interface Props {
+  /** How many stages the trail has. The page's script adds each one's status. */
+  count: number;
+}
+
+const { count } = Astro.props;
+const stages = Array.from({ length: count }, (_, i) => i + 1);
+
 /**
  * Writes a stage number with two digits, as the website's stage cards do.
  *
@@ -12,41 +18,38 @@ const LABEL = { OK: 'Open', ADVISORY: 'Advisory', PRECAUTION: 'Precaution', CLOS
 const pad = (n: number) => String(n).padStart(2, '0');
 ---
 
-{
-  stages.length > 0 && (
-    <ol class="stage-grid">
-      {stages.map((stage) => {
-        const info = stageInfo(stage.number);
-        const sev = severityClass(stage.severity);
-        return (
-          <li>
-            <a class:list={['stage-card', sev]} href={stageHref(stage.number)}>
-              <span class="stage-card-top">
-                <span class="stage-card-num" aria-hidden="true">{pad(stage.number)}</span>
-                <span class:list={['stage-pill', sev]}>
-                  <span class="stage-pill-dot" aria-hidden="true" />
-                  {LABEL[stage.severity]}
-                </span>
+<ol class="stage-grid">
+  {
+    stages.map((number) => {
+      const info = stageInfo(number);
+      return (
+        <li>
+          <a class="stage-card" href={`/stages/${number}`} data-stage-card={number}>
+            <span class="stage-card-top">
+              <span class="stage-card-num" aria-hidden="true">{pad(number)}</span>
+              <span class="stage-pill" hidden>
+                <span class="stage-pill-dot" aria-hidden="true" />
+                <span data-stage-label />
               </span>
-              <span class="stage-card-map">
-                <img src={stageMap(stage.number)} width="480" height="501" alt="" loading="lazy" decoding="async" />
+            </span>
+            <span class="stage-card-map">
+              <img src={stageMap(number)} width="480" height="501" alt="" loading="lazy" decoding="async" />
+            </span>
+            <span class="stage-card-body">
+              <span class="stage-card-eyebrow">Stage {number}</span>
+              <span class="stage-card-name">
+                {info ? (
+                  <>
+                    {info.from} <span class="stage-card-arrow" aria-label="to">⇌</span> {info.to}
+                  </>
+                ) : (
+                  `Stage ${number}`
+                )}
               </span>
-              <span class="stage-card-body">
-                <span class="stage-card-eyebrow">Stage {stage.number}</span>
-                <span class="stage-card-name">
-                  {info ? (
-                    <>
-                      {info.from} <span class="stage-card-arrow" aria-label="to">⇌</span> {info.to}
-                    </>
-                  ) : (
-                    `Stage ${stage.number}`
-                  )}
-                </span>
-              </span>
-            </a>
-          </li>
-        );
-      })}
-    </ol>
-  )
-}
+            </span>
+          </a>
+        </li>
+      );
+    })
+  }
+</ol>

@@ -1,4 +1,4 @@
-import type { Severity } from './alerts.ts';
+import type { Severity } from '../../scripts/lib/alerts.ts';
 
 /**
  * Lucide-style icon paths, drawn on a 24-unit grid with a 2-unit stroke: a tick, an info mark, a

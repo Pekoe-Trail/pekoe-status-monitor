@@ -38,11 +38,10 @@ const config = z
     systems: z.array(system).min(1),
     alerts: z
       .object({
-        historyUrl: z.url(),
-        maxPages: z.number().int().min(1).default(4),
-        stages: z.number().int().min(0).default(0),
+        apiUrl: z.url(),
+        stages: z.number().int().min(1),
       })
-      .optional(),
+      .strict(),
   })
   .refine((c) => new Set(c.systems.map((s) => s.id)).size === c.systems.length, {
     message: 'System ids must be unique',

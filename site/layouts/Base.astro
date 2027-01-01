@@ -1,6 +1,7 @@
 ---
 import '../styles/global.css';
 import { formatDateTime, updatedAt } from '../lib/status.ts';
+import { loadConfig } from '../../scripts/lib/config.ts';
 
 interface Props {
   title?: string;
@@ -19,6 +20,9 @@ const {
 } = Astro.props;
 const pageTitle = title ? `${title} · Pekoe Trail Status` : 'Pekoe Trail Status';
 const path = Astro.url.pathname.replace(/\.html$/, '');
+/** Where the trail pages read the PSAs; ALERTS_API_URL points a local build at another API. */
+const alertsApi = process.env.ALERTS_API_URL || loadConfig().alerts.apiUrl;
+const connect = section === 'trail' ? ` connect-src ${new URL(alertsApi).origin};` : '';
 const FOOTER_LINKS = [
   { href: 'https://thepekoetrail.org/about-us/', label: 'About Us' },
   { href: 'https://thepekoetrail.org/contact-us/', label: 'Contact Us' },
@@ -35,15 +39,15 @@ const FOOTER_LINKS = [
     {import.meta.env.PROD && (
       <meta
         http-equiv="Content-Security-Policy"
-        content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; base-uri 'none'; form-action 'none'"
+        content={`default-src 'none'; script-src 'self';${connect} style-src 'self'; img-src 'self' data:; font-src 'self'; base-uri 'none'; form-action 'none'`}
       />
     )}
+    {section === 'trail' && <meta name="alerts-api" content={alertsApi} />}
     <meta name="referrer" content="strict-origin-when-cross-origin" />
     <meta name="color-scheme" content="light" />
     <script is:inline src="/theme.js"></script>
     <script is:inline defer src="/tooltip.js"></script>
     <script is:inline defer src="/back.js"></script>
-    <script is:inline defer src="/stage-nav.js"></script>
     <title>{pageTitle}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={new URL(canonical ?? path, Astro.site)} />
@@ -72,6 +76,7 @@ const FOOTER_LINKS = [
       </div>
     </header>
     <main class="wrap">
+      {section === 'trail' && <noscript><p class="card empty">Trail conditions need JavaScript to load.</p></noscript>}
       <slot />
       {
         section === 'system' && (

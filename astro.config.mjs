@@ -10,9 +10,9 @@ export default defineConfig({
     inlineStylesheets: 'never',
     format: 'file',
   },
+  vite: { build: { assetsInlineLimit: 0 } },
   devToolbar: { enabled: false },
   redirects: {
-    '/alerts': '/',
     '/trail': '/',
     '/stages/overall': '/',
   },
