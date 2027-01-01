@@ -1,109 +1,82 @@
 import { describe, expect, it } from 'vitest';
-import type { Alert } from '../scripts/lib/alerts.ts';
-import { days, stageDays } from '../site/lib/calendar.ts';
+import type { Alert, Severity } from '../scripts/lib/alerts.ts';
+import { chartStart, days, duration, periods, stageDays } from '../site/lib/calendar.ts';
 
 /**
- * Builds a published alert.
+ * Builds a PSA on one stage.
  *
  * @param number The register number.
  * @param severity Its severity.
  * @param publishedAt When it was published.
- * @param channels The channels it went out on; website and app by default.
- * @param stages The stages it covers.
- * @param incident The incident it is about.
- * @returns The alert.
+ * @returns The PSA.
  */
-function alert(
-  number: string,
-  severity: string,
-  publishedAt: string,
-  channels: string[] = ['WEBSITE', 'APP'],
-  stages: number[] = [4],
-  incident = 'slide',
-): Alert {
-  return {
-    id: number,
-    number,
-    severity: { value: severity, label: severity },
-    category: { label: 'Weather' },
-    incident: { id: incident, number: incident, description: incident, status: 'OPEN' },
-    stages: stages.map((n) => ({ number: n })),
-    publishedAt,
-    channels,
-  } as unknown as Alert;
-}
+const psa = (number: string, severity: Severity, publishedAt: string) =>
+  ({ id: number, number, severity: { value: severity, label: severity }, publishedAt }) as Alert;
 
 const now = Date.parse('2026-09-22T12:00:00.000Z');
-const colours = (alerts: Alert[], from: string, to: string, stage: number | null = 4) =>
-  Object.fromEntries(stageDays(alerts, days(from, to), stage, now).map((d) => [d.date, d.severity]));
+/** Newest first, as the API lists them. */
+const alerts = [
+  psa('5', 'ADVISORY', '2026-09-20T06:00:00.000Z'),
+  psa('4', 'OK', '2026-09-15T06:00:00.000Z'),
+  psa('3', 'CLOSED', '2026-09-13T06:00:00.000Z'),
+  psa('2', 'CLOSED', '2026-09-12T06:00:00.000Z'),
+  psa('1', 'PRECAUTION', '2026-09-10T20:00:00.000Z'),
+];
 
 describe('stageDays', () => {
-  it('carries a colour over until a newer alert changes it, and a Green one leaves the stage open', () => {
-    const published = [
-      alert('PSA-0010', 'CLOSED', '2026-09-10T20:00:00.000Z'),
-      alert('PSA-0011', 'PRECAUTION', '2026-09-13T06:00:00.000Z'),
-      alert('PSA-0012', 'OK', '2026-09-15T06:00:00.000Z'),
-    ];
-    expect(colours(published, '2026-09-09', '2026-09-17')).toEqual({
-      '2026-09-11': 'CLOSED',
-      '2026-09-12': 'CLOSED',
-      '2026-09-13': 'PRECAUTION',
-      '2026-09-14': 'PRECAUTION',
-    });
+  it('shows the last PSA published by the end of each day, Sri Lanka time, up to today', () => {
+    const found = stageDays(alerts, days('2026-09-10', '2026-09-24'), now);
+    expect(found.map(({ date, severity, number }) => `${date.slice(8)} ${severity} ${number}`)).toEqual([
+      '11 PRECAUTION 1',
+      '12 CLOSED 2',
+      '13 CLOSED 3',
+      '14 CLOSED 3',
+      '15 OK 4',
+      '16 OK 4',
+      '17 OK 4',
+      '18 OK 4',
+      '19 OK 4',
+      '20 ADVISORY 5',
+      '21 ADVISORY 5',
+      '22 ADVISORY 5',
+    ]);
   });
 
-  it('ignores an alert that was not sent to the website, such as a push-only reminder', () => {
-    const published = [
-      alert('PSA-0013', 'ADVISORY', '2026-09-10T06:00:00.000Z'),
-      alert('PSA-0014', 'CLOSED', '2026-09-12T06:00:00.000Z', ['PUSH']),
-    ];
-    expect(colours(published, '2026-09-11', '2026-09-13')).toEqual({
-      '2026-09-11': 'ADVISORY',
-      '2026-09-12': 'ADVISORY',
-      '2026-09-13': 'ADVISORY',
-    });
+  it('lets a milder PSA replace a more severe one the same day', () => {
+    const same = [psa('2', 'ADVISORY', '2026-09-10T08:00:00.000Z'), psa('1', 'CLOSED', '2026-09-10T06:00:00.000Z')];
+    expect(stageDays(same, ['2026-09-10'], now)[0].severity).toBe('ADVISORY');
   });
 
-  it('never colours an alert that went nowhere near the website', () => {
-    const published = [alert('PSA-0015', 'CLOSED', '2026-09-10T06:00:00.000Z', ['PUSH', 'EMAIL'])];
-    expect(colours(published, '2026-09-10', '2026-09-13')).toEqual({});
+  it('keeps a colour from before the window', () => {
+    expect(stageDays(alerts, ['2026-09-19'], now)[0]).toEqual({ date: '2026-09-19', severity: 'OK', number: '4' });
+  });
+});
+
+describe('periods', () => {
+  it('groups PSAs in a row with the same severity, and leaves the last one open', () => {
+    expect(periods(alerts).map(({ severity, to, alerts: list }) => [severity, to === Infinity, list.map(({ number }) => number)])).toEqual([
+      ['ADVISORY', true, ['5']],
+      ['OK', false, ['4']],
+      ['CLOSED', false, ['3', '2']],
+      ['PRECAUTION', false, ['1']],
+    ]);
+    const closed = periods(alerts)[2];
+    expect(new Date(closed.from).toISOString()).toBe('2026-09-12T06:00:00.000Z');
+    expect(new Date(closed.to).toISOString()).toBe('2026-09-15T06:00:00.000Z');
   });
 
-  it('keeps the newest alert running to today and no further', () => {
-    const published = [alert('PSA-0016', 'PRECAUTION', '2026-09-20T06:00:00.000Z')];
-    expect(colours(published, '2026-09-19', '2026-09-24')).toEqual({
-      '2026-09-20': 'PRECAUTION',
-      '2026-09-21': 'PRECAUTION',
-      '2026-09-22': 'PRECAUTION',
-    });
+  it('is empty for a stage without a PSA', () => {
+    expect(periods([])).toEqual([]);
   });
+});
 
-  it('shows the worst of overlapping incidents, and lists both', () => {
-    const slide = alert('PSA-0020', 'ADVISORY', '2026-09-10T06:00:00.000Z');
-    const cyclone = alert('PSA-0021', 'PRECAUTION', '2026-09-10T06:00:00.000Z', ['WEBSITE'], [4, 5], 'cyclone');
-    const [day] = stageDays([slide, cyclone], days('2026-09-11', '2026-09-11'), 4, now);
-    expect(day).toEqual({ date: '2026-09-11', severity: 'PRECAUTION', alerts: ['PSA-0020', 'PSA-0021'] });
-  });
+it('starts the chart a month before its earliest event, inside the window', () => {
+  expect(chartStart([Date.parse('2026-09-10T00:00:00Z')], '2025-09-23')).toBe('2026-08-01');
+  expect(chartStart([Date.parse('2020-01-01T00:00:00Z')], '2025-09-23')).toBe('2025-09-23');
+  expect(chartStart([], '2025-09-23')).toBe('2025-09-23');
+});
 
-  it("keeps one incident's colour when another incident on the stage clears", () => {
-    const published = [
-      alert('PSA-0030', 'CLOSED', '2026-09-10T06:00:00.000Z', ['WEBSITE'], [4, 5], 'cyclone'),
-      alert('PSA-0031', 'ADVISORY', '2026-09-10T08:00:00.000Z'),
-      alert('PSA-0032', 'OK', '2026-09-12T06:00:00.000Z'),
-    ];
-    expect(colours(published, '2026-09-11', '2026-09-12')).toEqual({
-      '2026-09-11': 'CLOSED',
-      '2026-09-12': 'CLOSED',
-    });
-  });
-
-  it("doesn't let an alert on another stage replace this stage's colour", () => {
-    const published = [
-      alert('PSA-0040', 'CLOSED', '2026-09-10T06:00:00.000Z', ['WEBSITE'], [4, 5]),
-      alert('PSA-0041', 'OK', '2026-09-12T06:00:00.000Z', ['WEBSITE'], [5]),
-    ];
-    expect(colours(published, '2026-09-12', '2026-09-12', 4)).toEqual({ '2026-09-12': 'CLOSED' });
-    expect(colours(published, '2026-09-12', '2026-09-12', 5)).toEqual({});
-    expect(colours(published, '2026-09-12', '2026-09-12', null)).toEqual({ '2026-09-12': 'CLOSED' });
-  });
+it('words how long something lasted', () => {
+  expect(duration(0, 3_600_000)).toBe('1 hour');
+  expect(duration(0, 86_400_000 * 12)).toBe('12 days');
 });

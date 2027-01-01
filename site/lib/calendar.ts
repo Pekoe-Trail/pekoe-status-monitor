@@ -1,22 +1,23 @@
-import { SEVERITIES, type Alert, type Severity } from '../../scripts/lib/alerts.ts';
+import type { Alert, Severity } from '../../scripts/lib/alerts.ts';
 import { addDays, localDay } from '../../scripts/lib/time.ts';
 
-/** A stage's colour at the end of one day, as the website banner showed it */
+/** A stage's colour at the end of one day */
 export interface DayColour {
   /** The Sri Lanka calendar date, as `YYYY-MM-DD` */
   date: string;
   severity: Severity;
-  /** The numbers of the alerts open then, such as `TPTO-PSA-00000042` */
-  alerts: string[];
+  /** The PSA the stage showed then, such as `TPTO-PSA-00000042` */
+  number: string;
 }
 
-/** How long an alert stood on the website banner */
-export interface Span {
-  from: number;
-  /** When a newer alert of the same lane replaced it; Infinity while it stands */
-  to: number;
+/** How long a stage kept one severity: one PSA, or several in a row with the same one */
+export interface Period {
   severity: Severity;
-  number: string;
+  from: number;
+  /** When a PSA with another severity replaced it; Infinity while it stands */
+  to: number;
+  /** The PSAs published in it, newest first */
+  alerts: Alert[];
 }
 
 /**
@@ -25,7 +26,7 @@ export interface Span {
  * @param day The date as `YYYY-MM-DD`.
  * @returns Milliseconds since the epoch.
  */
-const dayStart = (day: string) => Date.parse(`${day}T00:00:00+05:30`);
+export const dayStart = (day: string) => Date.parse(`${day}T00:00:00+05:30`);
 
 /**
  * Lists the days of a window.
@@ -41,78 +42,46 @@ export function days(from: string, to: string): string[] {
 }
 
 /**
- * Works out what the alerts of one lane — one incident on one stage — put on the website
- * banner, and for how long. Only alerts sent to the website count, because the banner keeps
- * showing the last one sent to it: a push-only or email-only alert leaves the colour alone.
- * An OK alert takes the stage out of the incident, so it ends the one before it without
- * setting a colour of its own.
+ * Splits a stage's PSAs into the periods it kept one severity. A stage shows the last PSA
+ * published for it, whatever its severity, until the next one.
  *
- * @param alerts The lane's alerts.
- * @returns The lane's banner spans, oldest first.
+ * @param alerts The stage's PSAs, newest first.
+ * @returns The periods, newest first.
  */
-export function spans(alerts: Alert[]): Span[] {
-  const shown = alerts
-    .filter((alert) => alert.channels.includes('WEBSITE'))
-    .map((alert) => ({
-      at: Date.parse(alert.publishedAt),
-      severity: alert.severity.value,
-      number: alert.number,
-    }))
-    .sort((a, b) => a.at - b.at);
-  return shown
-    .map(({ at, severity, number }, i) => ({
-      from: at,
-      to: shown[i + 1]?.at ?? Infinity,
-      severity,
-      number,
-    }))
-    .filter((span) => span.severity !== 'OK');
+export function periods(alerts: Alert[]): Period[] {
+  const list: Period[] = [];
+  let to = Infinity;
+  for (const alert of alerts) {
+    const at = Date.parse(alert.publishedAt);
+    const newer = list.at(-1);
+    if (newer?.severity === alert.severity.value) {
+      newer.alerts.push(alert);
+      newer.from = at;
+    } else {
+      list.push({ severity: alert.severity.value, from: at, to, alerts: [alert] });
+    }
+    to = at;
+  }
+  return list;
 }
 
 /**
- * Works out a stage's colour at the end of each day of a window, as the website banner
- * showed it. Each incident on the stage keeps its colour from day to day until a newer alert
- * of that incident there changes it, and an OK alert takes it off the stage. Overlapping
- * incidents show the worst of them. Today is read as of now.
+ * Works out a stage's colour at the end of each day of a window: the severity of the last PSA
+ * published by then. Today is read as of now.
  *
- * @param alerts The alerts covering the stage.
+ * @param alerts The stage's PSAs, newest first.
  * @param window The days to work out, oldest first.
- * @param stage The stage, or null for the whole trail, which shows the worst of every stage.
  * @param now The current instant, in milliseconds.
- * @returns The days that ended with an alert open, oldest first. A day with none ended Open,
- *   and a day still to come is left out.
+ * @returns The days that ended with a PSA on the stage, oldest first. A day still to come is
+ *   left out.
  */
-export function stageDays(
-  alerts: Alert[],
-  window: string[],
-  stage: number | null,
-  now: number = Date.now(),
-): DayColour[] {
-  const lanes = new Map<string, Alert[]>();
-  for (const alert of alerts) {
-    for (const { number } of alert.stages) {
-      if (stage !== null && number !== stage) continue;
-      const key = `${number} ${alert.incident.id}`;
-      lanes.set(key, [...(lanes.get(key) ?? []), alert]);
-    }
-  }
-  const all = [...lanes.values()].flatMap(spans);
-  const colours: DayColour[] = [];
-  for (const date of window) {
-    if (dayStart(date) > now) break;
-    const at = Math.min(dayStart(addDays(date, 1)), now);
-    const open = all
-      .filter((span) => span.from <= at && span.to > at)
-      .sort((a, b) => SEVERITIES.indexOf(b.severity) - SEVERITIES.indexOf(a.severity));
-    if (open.length > 0) {
-      colours.push({
-        date,
-        severity: open[0].severity,
-        alerts: [...new Set(open.map((span) => span.number))].sort(),
-      });
-    }
-  }
-  return colours;
+export function stageDays(alerts: Alert[], window: string[], now: number = Date.now()): DayColour[] {
+  return window.flatMap((date) => {
+    if (dayStart(date) > now) return [];
+    const end = Math.min(dayStart(addDays(date, 1)) - 1, now);
+    const shown = alerts.find((alert) => Date.parse(alert.publishedAt) <= end);
+    return shown ? [{ date, severity: shown.severity.value, number: shown.number }] : [];
+  });
 }
 
 /**
@@ -129,4 +98,18 @@ export function chartStart(times: number[], from: string): string {
   const [year, month] = localDay(new Date(earliest)).split('-').map(Number);
   const before = month === 1 ? `${year - 1}-12-01` : `${year}-${String(month - 1).padStart(2, '0')}-01`;
   return before > from ? before : from;
+}
+
+/**
+ * Says how long something lasted, in whole days, or hours under a day.
+ *
+ * @param from When it started, in milliseconds.
+ * @param to When it ended, in milliseconds.
+ * @returns Text such as "12 days", "1 day" or "5 hours".
+ */
+export function duration(from: number, to: number): string {
+  const hours = Math.max(0, Math.round((to - from) / 3_600_000));
+  if (hours < 24) return `${hours} ${hours === 1 ? 'hour' : 'hours'}`;
+  const count = Math.round(hours / 24);
+  return `${count} ${count === 1 ? 'day' : 'days'}`;
 }

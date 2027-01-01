@@ -1,8 +1,11 @@
 import { loadConfig, type SystemConfig } from '../../scripts/lib/config.ts';
 import { uptime } from '../../scripts/lib/state.ts';
 import { Store } from '../../scripts/lib/store.ts';
-import { TIME_ZONE, dayRange, localDay } from '../../scripts/lib/time.ts';
+import { dayRange, localDay } from '../../scripts/lib/time.ts';
+import { formatDate, formatDateTime } from './format.ts';
 import type { CheckResult, DailyTotals, Status, SystemState } from '../../scripts/lib/types.ts';
+
+export { formatDate, formatDateTime };
 
 export const BAR_DAYS = 90;
 const STALE_AFTER_MS = 60 * 60_000;
@@ -155,37 +158,6 @@ export const STATUS_TEXT: Record<Status | 'unknown', string> = {
   down: 'Down',
   unknown: 'No data yet',
 };
-
-const dateTime = new Intl.DateTimeFormat('en-GB', {
-  timeZone: TIME_ZONE,
-  day: 'numeric',
-  month: 'short',
-  year: 'numeric',
-  hour: '2-digit',
-  minute: '2-digit',
-});
-const dateOnly = new Intl.DateTimeFormat('en-GB', {
-  timeZone: TIME_ZONE,
-  day: 'numeric',
-  month: 'short',
-  year: 'numeric',
-});
-
-/**
- * Formats a date and time in Sri Lanka time.
- *
- * @param d The instant.
- * @returns Text such as "21 Sep 2026, 14:07".
- */
-export const formatDateTime = (d: Date) => dateTime.format(d);
-/**
- * Formats a date in Sri Lanka time.
- *
- * @param d A `YYYY-MM-DD` day or a Date.
- * @returns Text such as "21 Sep 2026".
- */
-export const formatDate = (d: Date | string) =>
-  dateOnly.format(typeof d === 'string' ? new Date(`${d}T12:00:00+05:30`) : d);
 
 /**
  * Formats an uptime share as a percentage with two decimals, or "100%" exactly.

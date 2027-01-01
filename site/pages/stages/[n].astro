@@ -1,78 +1,63 @@
 ---
 import Base from '../../layouts/Base.astro';
-import StageHistory from '../../components/StageHistory.astro';
-import StatusIcon from '../../components/StatusIcon.astro';
-import { severityClass, showingOn, stages, type StageView } from '../../lib/alerts.ts';
-import { SEVERITY_ICON } from '../../lib/icons.ts';
 import { stageInfo, stageMap } from '../../lib/stage-info.ts';
-import { YEAR_DAYS } from '../../lib/year.ts';
-import { addDays, localDay } from '../../../scripts/lib/time.ts';
+import { loadConfig } from '../../../scripts/lib/config.ts';
 
 /**
  * Lists one page per trail stage.
  *
- * @returns Each stage's route, such as `4`, with the stage as the page's props.
+ * @returns Each stage's route, such as `4`, with its number as the page's props.
  */
 export function getStaticPaths() {
-  return stages.map((stage) => ({ params: { n: String(stage.number) }, props: { stage } }));
+  return Array.from({ length: loadConfig().alerts.stages }, (_, i) => ({
+    params: { n: String(i + 1) },
+    props: { number: i + 1 },
+  }));
 }
 
 interface Props {
-  stage: StageView;
+  number: number;
 }
 
-const { stage } = Astro.props;
-const LABEL = { OK: 'Open', ADVISORY: 'Open, with an advisory', PRECAUTION: 'Open with caution', CLOSED: 'Closed' } as const;
-const number = stage.number;
+const { number } = Astro.props;
 const name = `Stage ${number}`;
-const base = `/stages/${number}`;
-const open = showingOn(number);
-const severity = severityClass(stage.severity);
-const headline = LABEL[stage.severity];
 const info = stageInfo(number);
-const to = localDay(new Date());
-const from = addDays(to, 1 - YEAR_DAYS);
 ---
 
 <Base
   section="trail"
   title={name}
-  description={`${name}: ${headline}. Current alerts and the past year, day by day.`}
+  description={`${name} of the Pekoe Trail: its status now, and the past year day by day.`}
 >
   <a class="back" href="/">← Trail</a>
   <h1 class="visually-hidden">{name}</h1>
 
-  <div class="board" role="status">
-    <div class:list={['board-card', 'board-trail', 'board-stage', severity]}>
-      <div class="board-main">
-        <span class="board-label">
-          <StatusIcon path={SEVERITY_ICON[stage.severity]} />
-          {name}
-        </span>
-        <span class="board-headline">{headline}</span>
-        {info && (
-          <span class="board-route">
-            {info.from} <span aria-label="to">⇌</span> {info.to}
-          </span>
-        )}
-        <span class="board-detail">
-          {open.length === 0 ? 'No active alerts' : `${open.length} active ${open.length === 1 ? 'alert' : 'alerts'}`}
-        </span>
+  <div class="board">
+    <div class="board-card board-trail board-stage sev-unknown" data-stage-board={number}>
+      <div class="board-main" aria-live="polite">
+        <span class="board-label"><span data-stage-icon></span>{name}</span>
+        <span class="board-headline" data-stage-headline>Status not loaded</span>
+        {
+          info && (
+            <span class="board-route">
+              {info.from} <span aria-label="to">⇌</span> {info.to}
+            </span>
+          )
+        }
+        <span class="board-detail" data-stage-detail></span>
       </div>
       <img class="board-map" src={stageMap(number)} width="480" height="501" alt={`Map of ${name}`} />
     </div>
   </div>
 
   <section class="zone">
-
-    <h3 class="zone-sub">Past year</h3>
-    <StageHistory
-      stage={number}
-      base={base}
-      from={from}
-      to={to}
-      label={`${name} over the past year`}
-      current="recent"
-    />
+    <h2 class="zone-sub" data-history-title>Past year</h2>
+    <div data-stage-history>
+      <p class="loading">Loading trail conditions…</p>
+    </div>
   </section>
 </Base>
+
+<script>
+  import '../../scripts/stage.ts';
+</script>

@@ -1,0 +1,14 @@
+---
+import Base from '../layouts/Base.astro';
+---
+
+<Base section="trail" title="Trail alert" description="A public service announcement about a stage of the Pekoe Trail.">
+  <a class="back" href="/">← Trail</a>
+  <div data-alert aria-live="polite">
+    <p class="loading">Loading trail conditions…</p>
+  </div>
+</Base>
+
+<script>
+  import '../scripts/alert.ts';
+</script>
