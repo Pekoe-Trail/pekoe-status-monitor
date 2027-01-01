@@ -1,11 +1,12 @@
 ---
 import Base from '../layouts/Base.astro';
+import AlertLoading from '../components/loading/AlertLoading.astro';
 ---
 
 <Base section="trail" title="Trail alert" description="A public service announcement about a stage of the Pekoe Trail.">
   <a class="back" href="/">← Trail</a>
-  <div data-alert aria-live="polite">
-    <p class="loading">Loading trail conditions…</p>
+  <div data-alert aria-live="polite" aria-busy="true">
+    <AlertLoading />
   </div>
 </Base>
 

@@ -78,22 +78,25 @@ export const channelPills = (channels: Channel[]) =>
 const FAILED = html`<div class="card load-failed" role="alert"><p>Trail conditions can't be loaded right now.</p><button class="button" type="button" data-retry>Try again</button></div>`;
 
 /**
- * Fills part of a page from the API. While it loads the page keeps its loading text; when it
- * fails it says so, with a button to try again.
+ * Fills part of a page from the API. The page is built with a placeholder in the shape of the
+ * content, which stays until the data arrives and comes back on a retry. When the read fails
+ * the page says so, with a button to try again.
  *
  * @param target The element to fill.
- * @param load Reads the data and gives the content, or null when it has put it in place itself.
+ * @param load Reads the data and gives the content.
  */
-export async function fill(target: Element, load: () => Promise<Html | null>): Promise<void> {
+export async function fill(target: Element, load: () => Promise<Html>): Promise<void> {
+  const placeholder = target.innerHTML;
+  target.classList.remove('is-loaded');
   target.setAttribute('aria-busy', 'true');
   try {
-    const content = await load();
-    if (content) render(target, content);
+    render(target, await load());
+    target.classList.add('is-loaded');
   } catch (error) {
     console.error('Trail conditions could not be loaded', error);
     render(target, FAILED);
     target.querySelector('[data-retry]')!.addEventListener('click', () => {
-      render(target, html`<p class="loading">Loading trail conditions…</p>`);
+      target.innerHTML = placeholder;
       void fill(target, load);
     });
   } finally {

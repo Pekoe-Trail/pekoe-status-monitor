@@ -1,0 +1,35 @@
+---
+import { SEVERITIES } from '../../../scripts/lib/alerts.ts';
+import { SEVERITY_ICON } from '../../lib/icons.ts';
+import LoadingNote from './LoadingNote.astro';
+
+const LABEL = { OK: 'Good', ADVISORY: 'Advisory', PRECAUTION: 'Precaution', CLOSED: 'Closed' };
+---
+
+<LoadingNote />
+<div class="tallies" aria-hidden="true">
+  {
+    SEVERITIES.map((severity) => (
+      <div class={`tally sev-${severity.toLowerCase()}`}>
+        <div class="tally-top">
+          <span class="status-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d={SEVERITY_ICON[severity]} />
+            </svg>
+          </span>
+          <span class="tally-label">{LABEL[severity]}</span>
+        </div>
+        <p class="tally-count">
+          <span class="tally-number"><span class="bone bone-number" /></span>
+          <span class="tally-of"><span class="bone bone-short" /></span>
+        </p>
+        <svg class="tally-bar" viewBox="0 0 100 6" preserveAspectRatio="none">
+          <rect class="tally-track" width="100" height="6" rx="3" />
+        </svg>
+        <div class="tally-stages">
+          {Array.from({ length: 4 }, () => <span class="bone bone-chip" />)}
+        </div>
+      </div>
+    ))
+  }
+</div>

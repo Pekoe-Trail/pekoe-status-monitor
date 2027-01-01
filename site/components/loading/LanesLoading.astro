@@ -1,0 +1,30 @@
+---
+import { AXIS, BAR, GUTTER, ROW, W } from '../../scripts/lanes.ts';
+
+interface Props {
+  /** How many stages the trail has, so the chart keeps its height when the real one arrives. */
+  count: number;
+}
+
+const { count } = Astro.props;
+const rows = Array.from({ length: count }, (_, i) => ({ number: i + 1, y: i * ROW + ROW / 2 }));
+---
+
+<p class="visually-hidden">Loading trail conditions…</p>
+<div class="card lanes-card" aria-hidden="true">
+  <p class="lanes-note"><span class="bone bone-line" /></p>
+  <div class="lanes-scroll">
+    <svg class="lanes" viewBox={`0 0 ${W} ${count * ROW + AXIS}`}>
+      {
+        rows.map(({ number, y }) => (
+          <>
+            <text class="stage-row-label" x="0" y={y}>
+              Stage {number}
+            </text>
+            <rect class="bone-lane" x={GUTTER} y={y - BAR / 2} width={W - GUTTER} height={BAR} rx={BAR / 2} />
+          </>
+        ))
+      }
+    </svg>
+  </div>
+</div>
